@@ -15,5 +15,5 @@ test('sans WebGPU, mon réseau de neurones résout le cube sur le processeur', a
   await page.waitForFunction(() => !window.__play.busy() && !window.__S.moves.length, null, { timeout: 60_000 });
   expect(await page.evaluate(() => window.__play.isSolved())).toBe(true);
   expect(logs.some((l) => l.includes('solution neural'))).toBe(true);
-  await expect(page.locator('#status')).toHaveText(/^Résolu par mon réseau de neurones en \d+ coups$/);
+  await expect(page.locator('#status')).toHaveText(/^Résolu par FrugalCube en \d+ coups$/);
 });

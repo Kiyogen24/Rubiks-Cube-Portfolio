@@ -366,6 +366,127 @@ export const CUBE_CONTENT = {
   right: {
     // **Projets**
     0: {
+      title: 'FrugalCube',
+      icon: 'fa-solid fa-cube',
+      period: "10/2026 - Aujourd'hui",
+      preview: 'assets/previews/projects/frugalcube_0.webp',
+      hasContent: true,
+      htmlContent: `
+        <div class="card-header">
+          <i class="fa-solid fa-cube"></i>
+          <h2>FrugalCube</h2>
+          <div class="period-badge">
+            <i class="fas fa-calendar-alt"></i>
+            <span>10/2026 - Aujourd'hui</span>
+          </div>
+        </div>
+        <section class="project-summary">
+          <p>FrugalCube est un <a class="links_txt" href="https://arxiv.org/abs/2612.07292" target="_blank">article de recherche publié sur arXiv</a>, que j’ai écrit seul : une méthode d’apprentissage profond qui trouve la solution la plus courte du Rubik’s Cube pour 84 % des cubes, en moins d’une seconde par cube. C’est aussi le réseau de neurones qui résout le cube de ce portfolio quand vous appuyez sur « Résoudre ».</p>
+        </section>
+        <hr>
+        <div class="card-content">
+          <article class="project-content">
+            <h3>Contexte et objectifs</h3>
+            <p>Les solveurs appris du Rubik’s Cube guident une <strong>recherche en faisceau</strong> avec un réseau de neurones : à chaque niveau, le faisceau développe les 12 coups possibles de chaque état gardé, puis ne garde que les W meilleurs. Leurs progrès viennent surtout de la largeur du faisceau, et ils mettent une dizaine de secondes ou plus par cube. FrugalCube rend chaque état exploré le moins cher possible, pour qu’un faisceau très large tienne en une seconde.</p>
+
+            <h3>Un entraînement sans étiquettes de distance</h3>
+            <p>Sur un cube mélangé au hasard, la distance exacte à la solution est inconnue. Mais un mélange donne deux étiquettes gratuites : l’inverse de son dernier coup le défait, et son nombre de coups majore la distance. Le réseau, un MLP résiduel de <strong>3,9 millions de paramètres</strong>, apprend ces deux cibles en <strong>100 minutes sur un GPU</strong>, sur 8,6 milliards d’exemples générés à la volée et jamais stockés.</p>
+            <figure class="project-figure"><img src="assets/previews/projects/frugalcube_1.webp" alt="Un mélange R U F’ depuis le cube résolu : chaque état reçoit le coup qui défait le dernier et le nombre de coups joués" class="project-image"><figcaption>Les étiquettes gratuites d’un mélange : le coup qui défait le dernier, et le nombre de coups</figcaption></figure>
+
+            <h3>Une recherche frugale</h3>
+            <p>Chaque coup a d’un état s reçoit le coût <em>V(s) − log π(a | s)</em> : la valeur du parent classe les familles, la politique classe les frères, avec <strong>un seul appel au réseau par état</strong>. La recherche part à la fois du cube et de son inverse, qui partagent un même faisceau, et s’arrête dès qu’elle atteint une table exacte des 86 millions d’états à 8 coups ou moins de la solution.</p>
+            <figure class="project-figure"><img src="assets/previews/projects/frugalcube_2.webp" alt="Schéma du faisceau qui part du cube et de son inverse, et de la solution de l’inverse retournée en solution du cube" class="project-image"><figcaption>Le cube et son inverse dans un même faisceau : une solution de l’inverse, retournée, résout le cube</figcaption></figure>
+
+            <h3>Résultats</h3>
+            <p>Sur les 1000 cubes du benchmark DeepCubeA, FrugalCube trouve une solution optimale pour <strong>84,1 % des cubes en 0,89 s</strong> en moyenne sur un GPU, et pour 92,5 % en 4,5 s. Sur 200 de ces cubes, il en résout plus de façon optimale que CayleyPy, l’état de l’art, relancé sur le même GPU (84,5 % contre 77,5 %), en environ 18 fois moins de temps.</p>
+            <figure class="project-figure"><img src="assets/previews/projects/frugalcube_3.webp" alt="Graphique : part de solutions optimales selon le temps moyen par cube, pour FrugalCube, CayleyPy, DeepCubeA et EfficientCube" class="project-image"><figcaption>Solutions optimales selon le temps par cube, face aux méthodes publiées</figcaption></figure>
+
+            <h3>Pourquoi la largeur compte plus que le réseau</h3>
+            <p>En mesurant le réseau et ses étiquettes selon la distance exacte à la solution, l’article montre que les étiquettes restent justes jusqu’à au moins 16 coups, mais que le réseau ne les apprend de façon fiable que près de la solution ; les réseaux publiés de DeepCubeA et de CayleyPy partagent cette limite. Un faisceau large traverse ce plateau en gardant tous les états : c’est pourquoi l’élargir aide plus qu’agrandir le réseau ou l’entraîner plus longtemps.</p>
+            <figure class="project-figure"><img src="assets/previews/projects/frugalcube_4.webp" alt="Schéma : selon le nombre de coups restants, ce que sait le réseau, la justesse des étiquettes et les niveaux que le faisceau garde entiers" class="project-image"><figcaption>Où la recherche dépend du réseau, selon le nombre de coups restants</figcaption></figure>
+
+            <h3>Au-delà du cube : les circuits quantiques</h3>
+            <p>Compiler une fonction linéaire réversible en portes CNOT sur une puce quantique est aussi un problème de plus court chemin. Avec la même méthode et un réseau entraîné 45 minutes sur le processeur d’un ordinateur portable, FrugalCube trouve des circuits plus courts que les modèles d’apprentissage par renforcement d’IBM et qu’AlphaCNOT, dès un tiers de seconde par circuit sur un seul cœur.</p>
+            <figure class="project-figure"><img src="assets/previews/projects/frugalcube_5.webp" alt="Deux graphiques : nombre moyen de portes CNOT selon le temps par circuit, pour FrugalCube, les modèles d’IBM et AlphaCNOT" class="project-image"><figcaption>Nombre moyen de portes CNOT selon le temps par circuit, face aux modèles d’IBM et à AlphaCNOT</figcaption></figure>
+
+            <h3>Dans ce portfolio</h3>
+            <p>Le bouton « Résoudre » du jeu utilise ce réseau : quantifié en int8 (4 Mo), il tourne dans votre navigateur, sur la carte graphique avec WebGPU ou sur le processeur en WebAssembly, avec une version allégée de la recherche (sans la table de fin de partie, qui pèse 775 Mo).</p>
+
+            <h3>Technologies utilisées</h3>
+            <ul>
+              <li><strong>Langage :</strong> Python</li>
+              <li><strong>Framework :</strong> PyTorch, sur GPU</li>
+              <li><strong>Méthodes :</strong> apprentissage auto-supervisé, recherche en faisceau politique-valeur, table de fin de partie</li>
+              <li><strong>Évaluation :</strong> benchmark DeepCubeA, comparaison avec CayleyPy, IBM et AlphaCNOT</li>
+            </ul>
+
+            <a href="https://arxiv.org/abs/2612.07292" target="_blank" class="project-link">Lire l’article sur arXiv</a>
+            <a href="https://github.com/Kiyogen24/FrugalCube" target="_blank" class="project-link">Voir le projet sur GitHub</a>
+          </article>
+        </div>
+      `,
+      i18n: {
+        en: {
+          period: '10/2026 - Present',
+          htmlContent: `
+            <div class="card-header">
+              <i class="fa-solid fa-cube"></i>
+              <h2>FrugalCube</h2>
+              <div class="period-badge">
+                <i class="fas fa-calendar-alt"></i>
+                <span>10/2026 - Present</span>
+              </div>
+            </div>
+            <section class="project-summary">
+              <p>FrugalCube is a <a class="links_txt" href="https://arxiv.org/abs/2612.07292" target="_blank">research paper published on arXiv</a>, which I wrote alone: a deep learning method that finds the shortest solution of the Rubik’s Cube for 84% of cubes, in under a second per cube. It is also the neural network that solves the cube of this portfolio when you press “Solve”.</p>
+            </section>
+            <hr>
+            <div class="card-content">
+              <article class="project-content">
+                <h3>Context and Objectives</h3>
+                <p>Learned Rubik’s Cube solvers guide a <strong>beam search</strong> with a neural network: at each level, the beam expands the 12 possible moves of every state it kept, then keeps only the best W. Most of their progress has come from the width of the beam, and they take about ten seconds or more per cube. FrugalCube makes each searched state as cheap as possible, so that a very wide beam fits in one second.</p>
+
+                <h3>Training without distance labels</h3>
+                <p>On a randomly scrambled cube, the exact distance to the solution is unknown. But a scramble carries two free labels: the inverse of its last move undoes it, and its number of moves is an upper bound on the distance. The network, a residual MLP with <strong>3.9 million parameters</strong>, learns these two targets in <strong>100 minutes on one GPU</strong>, from 8.6 billion examples generated on the fly and never stored.</p>
+                <figure class="project-figure"><img src="assets/previews/projects/frugalcube_1.webp" alt="A scramble R U F’ from the solved cube: each state gets the move that undoes the last one and the number of moves played" class="project-image"><figcaption>The free labels of a scramble: the move that undoes the last one, and the number of moves</figcaption></figure>
+
+                <h3>A frugal search</h3>
+                <p>Each move a from a state s gets the cost <em>V(s) − log π(a | s)</em>: the parent’s value ranks the families, the policy ranks the siblings, with <strong>a single network call per state</strong>. The search starts from both the cube and its inverse, which share one beam, and stops as soon as it reaches an exact table of the 86 million states within 8 moves of the solution.</p>
+                <figure class="project-figure"><img src="assets/previews/projects/frugalcube_2.webp" alt="Diagram of the beam starting from the cube and its inverse, and of the inverse’s solution turned into a solution of the cube" class="project-image"><figcaption>The cube and its inverse in one beam: a solution of the inverse, reversed, solves the cube</figcaption></figure>
+
+                <h3>Results</h3>
+                <p>On the 1000 cubes of the DeepCubeA benchmark, FrugalCube finds an optimal solution for <strong>84.1% of the cubes in 0.89 s</strong> on average on one GPU, and for 92.5% in 4.5 s. On 200 of these cubes, it solves more of them optimally than CayleyPy, the state of the art, rerun on the same GPU (84.5% against 77.5%), in about one eighteenth of the time.</p>
+                <figure class="project-figure"><img src="assets/previews/projects/frugalcube_3.webp" alt="Chart: share of optimal solutions against mean time per cube, for FrugalCube, CayleyPy, DeepCubeA and EfficientCube" class="project-image"><figcaption>Optimal solutions against time per cube, compared with published methods</figcaption></figure>
+
+                <h3>Why width matters more than the network</h3>
+                <p>By measuring the network and its labels by exact distance to the solution, the paper shows that the labels stay right up to at least 16 moves, but that the network only learns them reliably near the solution; the released networks of DeepCubeA and CayleyPy share this limit. A wide beam crosses this plateau by keeping every state: this is why widening it helps more than a larger network or longer training.</p>
+                <figure class="project-figure"><img src="assets/previews/projects/frugalcube_4.webp" alt="Diagram: by moves left to the solution, what the network knows, how right the labels are, and the levels the beam keeps whole" class="project-image"><figcaption>Where the search depends on the network, by moves left to the solution</figcaption></figure>
+
+                <h3>Beyond the cube: quantum circuits</h3>
+                <p>Compiling a reversible linear function into CNOT gates on a quantum chip is also a shortest-path problem. With the same method and a network trained for 45 minutes on a laptop CPU, FrugalCube finds shorter circuits than IBM’s reinforcement learning models and AlphaCNOT, from about a third of a second per circuit on a single core.</p>
+                <figure class="project-figure"><img src="assets/previews/projects/frugalcube_5.webp" alt="Two charts: mean CNOT count against time per circuit, for FrugalCube, IBM’s models and AlphaCNOT" class="project-image"><figcaption>Mean CNOT count against time per circuit, compared with IBM’s models and AlphaCNOT</figcaption></figure>
+
+                <h3>In this portfolio</h3>
+                <p>The game’s “Solve” button uses this network: quantized to int8 (4 MB), it runs in your browser, on the graphics card with WebGPU or on the processor with WebAssembly, with a lighter version of the search (without the endgame table, which weighs 775 MB).</p>
+
+                <h3>Technologies</h3>
+                <ul>
+                  <li><strong>Language:</strong> Python</li>
+                  <li><strong>Framework:</strong> PyTorch, on GPU</li>
+                  <li><strong>Methods:</strong> self-supervised learning, policy-value beam search, endgame table</li>
+                  <li><strong>Evaluation:</strong> DeepCubeA benchmark, comparison with CayleyPy, IBM and AlphaCNOT</li>
+                </ul>
+
+                <a href="https://arxiv.org/abs/2612.07292" target="_blank" class="project-link">Read the paper on arXiv</a>
+                <a href="https://github.com/Kiyogen24/FrugalCube" target="_blank" class="project-link">View the project on GitHub</a>
+              </article>
+            </div>
+          `,
+        },
+      },
+    },
+
+    1: {
       title: 'Résolution du Rubik’s Cube par Apprentissage par Renforcement',
       icon: 'fa-solid fa-cube',
       period: '02/2025 - 07/2025',
@@ -463,7 +584,7 @@ export const CUBE_CONTENT = {
       },
     },
 
-    1: {
+    2: {
       title: 'Classification d’images et détection de chutes',
       icon: 'fa-solid fa-brain',
       period: '05/2025 - 06/2025',
@@ -580,7 +701,7 @@ export const CUBE_CONTENT = {
       },
     },
 
-    2: {
+    3: {
       title: 'Portfolio',
       icon: 'fa-solid fa-cube',
       period: "02/2025 - Aujourd'hui",
@@ -707,7 +828,7 @@ export const CUBE_CONTENT = {
       },
     },
 
-    3: {
+    4: {
       title: 'Prédiction de défauts de paiement',
       icon: 'fa-solid fa-chart-simple',
       period: '11/2024 - 01/2025',
@@ -797,7 +918,7 @@ export const CUBE_CONTENT = {
         },
       },
     },
-    4: {
+    5: {
       title: 'Pocket Imperium',
       icon: 'fa-brands fa-space-awesome',
       period: '09/2024 - 01/2025',
@@ -860,7 +981,7 @@ export const CUBE_CONTENT = {
         },
       },
     },
-    5: {
+    6: {
       title: 'Messagerie Web sécurisée : Neutrino',
       icon: 'fa-solid fa-comments',
       period: '02/2024 - 07/2024',
@@ -943,7 +1064,7 @@ export const CUBE_CONTENT = {
         },
       },
     },
-    6: {
+    7: {
       title: 'Tracé d’un Réseau Ferroviaire',
       icon: 'fa-solid fa-train',
       period: '11/2023 - 01/2024',
@@ -1035,7 +1156,7 @@ export const CUBE_CONTENT = {
         },
       },
     },
-    7: {
+    8: {
       title: "Recherche d'algorithmes pour jouer aux échecs",
       icon: 'fa-solid fa-chess',
       period: '02/2023 - 06/2023',

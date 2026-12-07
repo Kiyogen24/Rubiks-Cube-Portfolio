@@ -830,6 +830,38 @@ h1 {
 .solver-confirm {
   justify-self: start;
 }
+/* la première fois : une étiquette au-dessus du panneau, comme celles des stickers, aux couleurs de Projets */
+.solver-hint {
+  position: absolute;
+  left: 22px;
+  bottom: calc(100% + 10px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: none;
+  transform-origin: 0 100%;
+  animation: hint-in 200ms var(--ease-out) 150ms both;
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solver-hint {
+    animation-name: fade-in;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 .solver-stats:empty {
   display: none;
 }
@@ -853,8 +885,10 @@ h1 {
   font-weight: 400;
   color: var(--muted);
   text-align: left;
+  white-space: nowrap;
 }
 .solver-stats th[scope='col'] {
+  padding-left: 8px;
   font-weight: 600;
 }
 .solver-stats tbody td {

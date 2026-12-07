@@ -53,6 +53,19 @@ test('les cartes en français reprennent le CV', async ({ page }) => {
   card = await openSticker(page, 'top_6');
   await expect(card.locator('.facts > div', { hasText: 'Âge' })).toContainText(`${expectedAge()} ans`);
   await closeCard(page);
+
+  // le projet le plus récent, en première case : FrugalCube, avec les figures de l'article et ses deux liens
+  card = await openSticker(page, 'right_0');
+  await expect(card.locator('h2')).toHaveText('FrugalCube');
+  const figures = card.locator('.card-body img');
+  await expect(figures).toHaveCount(5);
+  for (const img of await figures.all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
+  }
+  await expect(card.locator('#card-foot a').first()).toHaveAttribute('href', 'https://arxiv.org/abs/2612.07292');
+  await expect(card.locator('#card-foot a').nth(1)).toHaveAttribute('href', 'https://github.com/Kiyogen24/FrugalCube');
+  await closeCard(page);
 });
 
 test('« Mon CV » et « À propos » s’ouvrent depuis leur bouton', async ({ page }) => {
@@ -89,7 +102,7 @@ test('la version anglaise traduit les cartes, le CV et les liens', async ({ page
   await expect(card.locator('h2')).toHaveText('R&D Internship in Deep Reinforcement Learning');
   await closeCard(page);
 
-  card = await openSticker(page, 'right_2');
+  card = await openSticker(page, 'right_3');
   await expect(card.locator('h2')).toHaveText('Portfolio');
   const images = card.locator('.card-body img');
   await expect(images).toHaveCount(7);
