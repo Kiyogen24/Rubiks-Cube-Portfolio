@@ -3,12 +3,17 @@
 import * as THREE from 'three';
 import { BODY, COLORS } from './geometry.js';
 
-// Charge une image une seule fois ; donne null si elle manque
+// Charge une image une seule fois, décodée en arrière-plan (la dessiner ensuite ne fige pas la page) ; donne null si
+// elle manque
 const images = {};
 export function loadImage(src) {
   images[src] ||= new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve(img);
+    img.onload = () =>
+      img
+        .decode()
+        .catch(() => {})
+        .then(() => resolve(img));
     img.onerror = () => resolve(null);
     img.src = src;
   });

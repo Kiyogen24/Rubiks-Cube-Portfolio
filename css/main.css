@@ -344,6 +344,14 @@ a {
   touch-action: pan-y;
   cursor: grab;
 }
+/* caché le temps de compiler ses shaders : il apparaît en petit, déjà en train de tourner */
+.js #cube {
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+.js.cube-on #cube {
+  opacity: 1;
+}
 /* en jeu, les doigts sont pour le cube : tourner, et pincer pour le rapprocher */
 .locked #cube {
   touch-action: none;
@@ -1305,6 +1313,15 @@ h1 {
   .js.is-ready [data-rise] {
     animation: rise 700ms var(--ease-out) forwards;
     animation-delay: calc(var(--i, 0) * 90ms + 320ms);
+  }
+  /* les calques du texte sont créés et dessinés pendant le chargement (à peine visibles : Chrome ne dessine pas un
+     calque transparent) : son entrée ne les dessine pas en plein zoom */
+  .js:not(.is-ready) .lines [data-line],
+  .js:not(.is-ready) [data-rise] {
+    will-change: transform, opacity;
+  }
+  .js:not(.is-ready) [data-rise] {
+    opacity: 0.01;
   }
 }
 

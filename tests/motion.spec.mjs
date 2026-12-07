@@ -5,6 +5,25 @@ import { prepare, open, toCube, still } from './helpers.mjs';
 const shownFaces = (page) =>
   page.evaluate(() => Object.keys(window.__scene.faces).filter((f) => window.__scene.faces[f].visible));
 
+test('à l’ouverture, le petit cube tourne pendant le chargement, puis grandit jusqu’à sa place', async ({ page }) => {
+  await prepare(page, { motion: true });
+  await page.goto('/');
+  await page.evaluate(async () => {
+    window.__S = (await import('/js/state.js')).S;
+    window.__scene = await import('/js/cube/scene.js');
+  });
+  // il n'apparaît qu'une fois ses shaders compilés, déjà petit et en train de tourner, sans image de sticker
+  await page.waitForFunction(() => document.documentElement.classList.contains('cube-on'));
+  expect(await page.evaluate(() => [window.__S.phase, window.__S.scale.x])).toEqual(['loading', 0.32]);
+  await expect(page.locator('#loading')).toBeVisible();
+  expect(await page.evaluate(() => window.__scene.tiles.every((t) => !t.mesh.visible))).toBe(true);
+  // puis il grandit jusqu'à sa place, et le texte d'accueil entre
+  await page.waitForFunction(() => window.__S.phase === 'ready');
+  expect(await page.evaluate(() => window.__S.scale.x)).toBe(1);
+  await expect(page.locator('#loading')).toBeHidden();
+  await expect(page.locator('html')).toHaveClass(/\bis-ready\b/);
+});
+
 test('à l’accueil le cube vide tourne seul, puis ses images apparaissent au centre', async ({ page }) => {
   await prepare(page, { motion: true });
   await open(page);

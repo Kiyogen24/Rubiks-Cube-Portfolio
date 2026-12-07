@@ -283,15 +283,23 @@ export function updateTiles(dt, fast) {
   return best;
 }
 
-// Les images des stickers et leur matériau partent vers la carte graphique pendant l'accueil : sans cela, la page
-// se fige un instant quand le cube arrive au centre et qu'elles apparaissent pour la première fois
-export function warmUp() {
-  tiles.forEach((tl) => {
-    renderer.initTexture(tl.mesh.material.map);
-    tl.mesh.visible = true;
-  });
+// Préparé pendant le chargement, pour que rien ne fige la page ensuite. Les shaders du cube et des images des
+// stickers se compilent d'un coup (la page attend la carte graphique), tant que le cube est encore caché
+export function compileShaders() {
   renderer.compile(scene, camera);
-  tiles.forEach((tl) => (tl.mesh.visible = false));
+}
+// Les images des stickers, une fois arrivées, partent vers la carte graphique quelques-unes par image : le petit cube
+// continue de tourner sans à-coup ; sans cela, la page se figerait quand elles apparaissent pour la première fois
+export function uploadTiles(perFrame = 4) {
+  const queue = tiles.map((tl) => tl.mesh.material.map);
+  return new Promise((resolve) => {
+    const step = () => {
+      queue.splice(0, perFrame).forEach((texture) => renderer.initTexture(texture));
+      if (queue.length) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
 }
 
 export function render() {

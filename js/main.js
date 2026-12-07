@@ -11,7 +11,17 @@ import { clamp, springStep } from './cube/math.js';
 import { enterExplore, enterPlay, exitPlay, exitPlayNow, leaveExplore } from './cube/modes.js';
 import { turnTo, updateOrientation } from './cube/orientation.js';
 import { onSolved, onSolverChange, setStatus, shuffle, updateLayer } from './cube/play.js';
-import { canvas, cube, render, resize, snapFraming, updateCamera, updateTiles, warmUp } from './cube/scene.js';
+import {
+  canvas,
+  compileShaders,
+  cube,
+  render,
+  resize,
+  snapFraming,
+  updateCamera,
+  updateTiles,
+  uploadTiles,
+} from './cube/scene.js';
 import { loadImage } from './cube/textures.js';
 import { celebrate } from './ui/celebrate.js';
 import { measureContact, renderContact, setupContact } from './ui/contact.js';
@@ -139,18 +149,37 @@ window.addEventListener(
   { passive: false },
 );
 
-// ---------- Chargement : le cube ne sert de chargeur que si les images tardent ----------
+// ---------- Chargement : le petit cube tourne pendant que tout se prépare ----------
+// Le cube reste caché le temps de compiler ses shaders, puis tourne en petit pendant que les images et les polices
+// arrivent et que les images des stickers partent vers la carte graphique. Le zoom ne part qu'une fois la page
+// redevenue fluide : il n'a plus rien à attendre.
 const previews = Object.values(CUBE_CONTENT).flatMap((cells) => Object.values(cells).map((it) => it.preview));
 const everything = () => Promise.all([...previews.map(loadImage), loadImage('assets/pp.png'), document.fonts?.ready]);
+const nextFrame = () => new Promise(requestAnimationFrame);
+
+// Quelques images de suite rapides (30 par seconde au moins) : le navigateur et la carte graphique ont fini leur
+// travail en cours. Au plus `timeout` ms, pour un appareil qui n'y arrive jamais
+function smoothFrames(count, timeout) {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    let prev = null;
+    let streak = 0;
+    const check = (now) => {
+      streak = prev !== null && now - prev < 34 ? streak + 1 : 0;
+      prev = now;
+      if (streak >= count || performance.now() - start > timeout) resolve();
+      else requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
+}
 
 function showIntro() {
-  S.phase = 'ready';
   loading.hidden = true;
   root.classList.remove('is-ready');
   void root.offsetWidth; // relance l'entrée du texte
   root.classList.add('is-ready');
   loadImage(`assets/cv/cv-${getLang()}-1.webp`); // le CV est prêt quand on l'ouvre
-  requestAnimationFrame(warmUp);
 }
 function startLoader() {
   S.phase = 'loading';
@@ -168,16 +197,14 @@ function land() {
   loading.hidden = true;
 }
 async function boot() {
-  const all = everything();
-  const quick = await Promise.race([all.then(() => true), sleep(320).then(() => false)]);
-  if (quick) {
-    S.phase = 'ready';
-    snapFraming();
-    showIntro();
-    return;
-  }
   startLoader();
-  await all;
+  const all = everything();
+  await nextFrame(); // la page s'affiche d'abord, avec « Chargement du cube »
+  compileShaders();
+  await smoothFrames(3, 1500);
+  root.classList.add('cube-on'); // le cube apparaît, déjà fluide
+  await Promise.all([all.then(() => uploadTiles()), sleep(500)]); // et tourne au moins une demi-seconde
+  await smoothFrames(8, 2000);
   land();
 }
 function updateLoader(dt, fast) {
@@ -186,10 +213,7 @@ function updateLoader(dt, fast) {
     S.scale.x = 0.32;
   } else if (S.phase === 'landing') {
     springStep(S.scale, 1, dt, fast ? 1 : 0.72, 0.55);
-    if (S.scale.x > 0.75 && !root.classList.contains('is-ready')) {
-      showIntro();
-      S.phase = 'landing';
-    }
+    if (S.scale.x > 0.75 && !root.classList.contains('is-ready')) showIntro();
     if (Math.abs(S.scale.x - 1) < 0.004 && Math.abs(S.scale.v) < 0.02 && S.w.length() < 0.05) {
       S.scale = { x: 1, v: 0 };
       S.phase = 'ready';
@@ -240,7 +264,8 @@ function update(dt) {
 
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  // l'horodatage d'une image peut précéder `last` (pris pendant le chargement de ce module) : jamais de pas négatif
+  const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
   update(dt);
   render();
